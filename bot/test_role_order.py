@@ -7,7 +7,10 @@ from django.apps import apps
 from django.db import connection
 from django.test import RequestFactory, TestCase
 
+from main.views import _role_meta
+
 from . import views
+from .diamond_prices import PRICE_DEFINITIONS_BY_KEY
 from .models import ChatRoleOrder
 
 migration = importlib.import_module('bot.migrations.0005_fitnachi_role_order')
@@ -75,6 +78,33 @@ class RoleOrderViewTests(TestCase):
         self.assertEqual(views.DEFAULT_ROLE_ORDER[18], 'FITNACHI')
         self.assertFalse(ChatRoleOrder.objects.exists())
 
+    def test_existing_legacy_civilian_slot_displays_alikhanov_without_writing(self):
+        roles = list(views.DEFAULT_ROLE_ORDER[:30])
+        roles[14] = 'FUQARO'
+        roles[4], roles[18] = roles[18], roles[4]
+        row = ChatRoleOrder.objects.create(chat_id=-1001, roles=roles)
+
+        response = self.render_view(self.request())
+
+        self.assertContains(response, 'data-role="ALIKHANOV" data-team="tinch"', count=1)
+        self.assertContains(response, '<span class="role-label">🎅🏻 Alikhanov</span>', count=1)
+        updated = views._normalize_role_order(roles)
+        self.assertEqual(updated[14], 'ALIKHANOV')
+        self.assertEqual(updated[4], 'FITNACHI')
+        row.refresh_from_db()
+        self.assertEqual(row.roles, roles)
+
+    def test_existing_alikhanov_in_custom_position_is_preserved(self):
+        roles = list(views.DEFAULT_ROLE_ORDER)
+        roles[14], roles[3] = roles[3], roles[14]
+
+        response = self.render_view(self.request(roles))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ChatRoleOrder.objects.get(chat_id=-1001).roles, roles)
+        self.assertEqual(views._normalize_role_order(roles), roles)
+        self.assertEqual(views._normalize_role_order(roles[:10]), roles)
+
     def test_opening_legacy_or_invalid_order_never_overwrites_storage(self):
         for roles in (list(migration.LEGACY_ORDER[:30]), ['UNKNOWN_ROLE'], []):
             with self.subTest(roles=roles):
@@ -104,3 +134,21 @@ class RoleOrderViewTests(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertIn('Fitnachi', json.loads(response.content)['errors'][0])
         self.assertEqual(ChatRoleOrder.objects.get(chat_id=-1001).roles, views.DEFAULT_ROLE_ORDER)
+
+    def test_duplicate_alikhanov_does_not_overwrite_saved_order(self):
+        ChatRoleOrder.objects.create(chat_id=-1001, roles=list(views.DEFAULT_ROLE_ORDER))
+        roles = list(views.DEFAULT_ROLE_ORDER)
+        roles[3] = 'ALIKHANOV'
+
+        response = self.render_view(self.request(roles))
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('Alikhanov', json.loads(response.content)['errors'][0])
+        self.assertEqual(ChatRoleOrder.objects.get(chat_id=-1001).roles, views.DEFAULT_ROLE_ORDER)
+
+    def test_alikhanov_defaults_match_the_shop_and_game_statistics(self):
+        self.assertEqual(views.DEFAULT_ROLE_ORDER[14], 'ALIKHANOV')
+        price = PRICE_DEFINITIONS_BY_KEY['active_role_alikhanov']
+        self.assertEqual((price['label'], price['currency'], price['default']), ('🎅🏻 Alikhanov', 'diamond', 3))
+        self.assertEqual(_role_meta('ALIKHANOV'), _role_meta('🎅🏻 Alikhanov'))
+        self.assertEqual(_role_meta('🎅🏻 Alikhanov')['team'], 'city')

@@ -334,6 +334,7 @@ _ROLE_META = {
     'DAYDI':                  {'icon': 'bi-person-walking',            'team': 'city',    'label': 'Daydi'},
     'KEZUVCHI':               {'icon': 'bi-capsule-pill',              'team': 'city',    'label': 'Kezuvchi'},
     'JANOB':                  {'icon': 'bi-award-fill',                'team': 'city',    'label': 'Janob'},
+    'ALIKHANOV':              {'icon': 'bi-gift-fill',                 'team': 'city',    'label': 'Alikhanov'},
     'AFSUNGAR':               {'icon': 'bi-stars',                     'team': 'city',    'label': 'Afsungar'},
     'KOLDUN':                 {'icon': 'bi-lightning-fill',            'team': 'city',    'label': 'Koldun'},
     # ── Neytral / yakka ──────────────────────────────────────────────────────────
@@ -362,6 +363,7 @@ _ROLE_STR_TO_KEY = {
     '👨🏼‍💼 Advokat':  'ADVOKAT',
     '🤦🏼 Suidsid':          'SUIDSID',
     '🎖 Janob':              'JANOB',
+    '🎅🏻 Alikhanov':         'ALIKHANOV',
     '🦎Buqalamun':           'BORI',
     '🔪 Qotil':              'QOTIL',
     '🥷 Убийца':             'OVCHI',

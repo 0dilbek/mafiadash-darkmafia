@@ -3,9 +3,14 @@
 {% block title %}VIP - MafiaDash{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1><i class="bi bi-star me-2" style="color:#ffd700"></i>VIP Foydalanuvchilar</h1>
-    <p>Jami {{ vips.paginator.count }} ta VIP</p>
+<div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
+    <div>
+        <h1><i class="bi bi-star me-2" style="color:#ffd700"></i>VIP Foydalanuvchilar</h1>
+        <p>Jami {{ vips.paginator.count }} ta VIP</p>
+    </div>
+    <a href="{% url 'diamond_price_settings' %}#vip-obuna" class="tg-btn tg-btn-ghost">
+        <i class="bi bi-sliders me-1"></i>Obuna narxlari
+    </a>
 </div>
 
 <div class="tg-card mb-4" style="padding:14px 16px">

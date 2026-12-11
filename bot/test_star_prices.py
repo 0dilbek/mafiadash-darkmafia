@@ -9,7 +9,7 @@ from .models import DiamondPriceSetting
 from .views import diamond_price_settings
 
 
-class StarPriceSettingsTests(TransactionTestCase):
+class PriceSettingsTests(TransactionTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -32,6 +32,30 @@ class StarPriceSettingsTests(TransactionTestCase):
         request.user = SimpleNamespace(is_authenticated=True)
         with patch('bot.views.messages.success'), patch('bot.views.messages.error'):
             return diamond_price_settings(request)
+
+    def test_vip_prices_are_shown_and_saved_to_the_shared_table(self):
+        request = RequestFactory().get('/panel/diamond-prices/')
+        request.user = SimpleNamespace(is_authenticated=True)
+
+        response = diamond_price_settings(request)
+
+        self.assertContains(response, 'id="vip-obuna"')
+        self.assertContains(response, 'name="price_vip_lite_price"')
+        self.assertContains(response, 'name="price_vip_master_price"')
+        group = next(
+            group for group in group_price_definitions({}) if group["name"] == "VIP obuna"
+        )
+        self.assertEqual(
+            [(item["key"], item["currency"], item["default"]) for item in group["items"]],
+            [("vip_lite_price", "diamond", 30), ("vip_master_price", "diamond", 60)],
+        )
+
+        self.payload['price_vip_lite_price'] = '35'
+        self.payload['price_vip_master_price'] = '75'
+        self.assertEqual(self.post().status_code, 302)
+        ensure_default_prices(DiamondPriceSetting)
+        self.assertEqual(DiamondPriceSetting.objects.get(key='vip_lite_price').amount, 35)
+        self.assertEqual(DiamondPriceSetting.objects.get(key='vip_master_price').amount, 75)
 
     def test_admin_saves_both_amounts_to_shared_table(self):
         self.payload['price_star_pack_50'] = '123'

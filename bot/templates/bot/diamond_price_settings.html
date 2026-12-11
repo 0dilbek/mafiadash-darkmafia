@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <h1><i class="bi bi-gem me-2" style="color:#71bafa"></i>Narx sozlamalari</h1>
-    <p>Bot do'koni, olmos paketlari, ayirboshlash va faol rol narxlarini boshqaring.</p>
+    <p>VIP obuna, bot do'koni, olmos paketlari, ayirboshlash va faol rol narxlarini boshqaring.</p>
 </div>
 
 {% if storage_error %}
@@ -18,7 +18,7 @@
     {% csrf_token %}
     <div style="display:grid;gap:18px">
         {% for category in categories %}
-        <section class="tg-card">
+        <section class="tg-card" id="{{ category.name|slugify }}">
             <div class="tg-card-header">
                 <span class="title"><i class="bi bi-sliders"></i>{{ category.name }}</span>
                 <span>{{ category.items|length }} ta</span>

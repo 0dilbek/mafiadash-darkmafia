@@ -420,6 +420,7 @@ body {
 const ROLE_TEAMS   = {{ role_teams_json|safe }};
 const ROLE_NAMES   = {{ role_names_json|safe }};
 const DEFAULT_ORDER = {{ default_roles_json|safe }};
+const UNIQUE_ORDER_ROLES = {{ unique_order_roles_json|safe }};
 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
 // ── Layout ──
@@ -481,8 +482,9 @@ function updateValidation() {
   const roles = getRoles();
   const tbody = document.getElementById('val-body');
   tbody.innerHTML = '';
-  const duplicateFitnachi = roles.filter(role => role === 'FITNACHI').length > 1;
-  let errCount = duplicateFitnachi ? 1 : 0;
+  const duplicateRole = Object.entries(UNIQUE_ORDER_ROLES)
+    .find(([key]) => roles.filter(role => role === key).length > 1);
+  let errCount = duplicateRole ? 1 : 0;
 
   for (let n = 4; n <= roles.length; n++) {
     const sl = roles.slice(0, n);
@@ -512,7 +514,9 @@ function updateValidation() {
   if (errCount > 0) {
     pill.className = 'status-pill err';
     pill.querySelector('.status-icon').className = 'bi bi-exclamation-circle status-icon';
-    pillText.textContent = duplicateFitnachi ? 'Fitnachi bir o‘yinda faqat bitta bo‘lishi mumkin.' : `${errCount} ta holatda mafia ≥ tinch — tartibni to'g'irlang`;
+    pillText.textContent = duplicateRole
+      ? `${duplicateRole[1]} bir o‘yinda faqat bitta bo‘lishi mumkin.`
+      : `${errCount} ta holatda mafia ≥ tinch — tartibni to'g'irlang`;
     saveBtn.disabled = true;
     if (saveBtnD) saveBtnD.disabled = true;
   } else {

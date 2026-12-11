@@ -22,6 +22,9 @@ PRICE_DEFINITIONS = (
     _price("profile_transfer", "Profilni ko'chirish", "Asosiy", "diamond", 5),
     _price("active_role_delete", "Faol rolni o'chirish", "Asosiy", "dollar", 64),
 
+    _price("vip_lite_price", "VIP Lite", "VIP obuna", "diamond", 30),
+    _price("vip_master_price", "VIP Master", "VIP obuna", "diamond", 60),
+
     _price("shop_himoya", "Himoya", "Do'kon", "dollar", 200),
     _price("shop_hujjat", "Hujjat", "Do'kon", "dollar", 190),
     _price("shop_verbana", "Verbana", "Do'kon", "diamond", 1),
@@ -62,6 +65,7 @@ PRICE_DEFINITIONS = (
     _price("active_role_vampir", "🧛🏻 Vampir", "Faol rollar", "diamond", 5),
     _price("active_role_fitnachi", "😈 Fitnachi", "Faol rollar", "diamond", 3),
     _price("active_role_janob", "🎖 Janob", "Faol rollar", "diamond", 3),
+    _price("active_role_alikhanov", "🎅🏻 Alikhanov", "Faol rollar", "diamond", 3),
     _price("active_role_sehrgar", "🧙 Sehrgar", "Faol rollar", "diamond", 3),
     _price("active_role_komissar", "🕵🏼 Komissar katani", "Faol rollar", "diamond", 2),
     _price("active_role_don", "🤵🏻 Don", "Faol rollar", "diamond", 2),

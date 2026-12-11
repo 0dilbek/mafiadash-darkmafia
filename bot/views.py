@@ -44,6 +44,7 @@ class RoleNames:
     ADVOKAT = "👨🏼‍💼 Advokat"
     SUIDSID = "🤦🏼 Suidsid"
     JANOB = "🎖 Janob"
+    ALIKHANOV = "🎅🏻 Alikhanov"
     BORI = "🦎Buqalamun"
     QOTIL = "🔪 Qotil"
     OVCHI = "🥷 Убийца"
@@ -68,6 +69,7 @@ ROLE_TEAMS = {
     'KEZUVCHI': 'tinch',
     'FUQARO':   'tinch',
     'JANOB':    'tinch',
+    'ALIKHANOV': 'tinch',
     'AFSUNGAR': 'tinch',
     'DON':      'mafia',
     'MAFIA':    'mafia',
@@ -91,7 +93,7 @@ DEFAULT_ROLE_ORDER = [
     'DON',       'KOMISSAR',  'DOKTOR',    'FUQARO',
     'KOLDUN',    'DAYDI',     'MAFIA',     'KEZUVCHI',
     'BORI',      'AFSUNGAR',  'FUQARO',    'SUIDSID',
-    'ADVOKAT',   'QOTIL',     'FUQARO',    'JANOB',
+    'ADVOKAT',   'QOTIL',     'ALIKHANOV', 'JANOB',
     'JURNALIST', 'AFERIST',   'FITNACHI',    'SEHRGAR',
     'AFSUNGAR',  'SERJANT',   'MAFIA',     'GAZABDOR',
     'OVCHI',     'BORI',      'MINIOR',    'KIMYOGAR',
@@ -105,6 +107,7 @@ DEFAULT_ROLE_ORDER = [
     'MAFIA',     'BORI',      'FUQARO',    'AFSUNGAR',
     'FUQARO',    'MAFIA',
 ]
+UNIQUE_ORDER_ROLES = {'FITNACHI': 'Fitnachi', 'ALIKHANOV': 'Alikhanov'}
 MAX_PLAYER_OPTIONS = (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
 
 
@@ -113,7 +116,13 @@ def _normalize_role_order(roles):
     valid_roles = set(ROLE_TEAMS)
     if not isinstance(roles, list) or any(role not in valid_roles for role in roles):
         return list(DEFAULT_ROLE_ORDER)
-    return (roles[:60] + DEFAULT_ROLE_ORDER[len(roles):60])[:60]
+    normalized = roles[:60] + DEFAULT_ROLE_ORDER[len(roles):60]
+    # Follow the bot's legacy update for the civilian slot at position 15.
+    if normalized[14] == 'FUQARO' and 'ALIKHANOV' not in normalized:
+        normalized[14] = 'ALIKHANOV'
+    elif len(roles) < 15 and 'ALIKHANOV' in roles:
+        normalized[14] = 'FUQARO'
+    return normalized
 
 
 def _get_group_max_players(chat_id):
@@ -133,8 +142,9 @@ def _get_group_max_players(chat_id):
 def _validate_role_order(roles):
     """Har bir o'yinchilar sonida mafia < tinch bo'lishini tekshiradi."""
     errors = []
-    if roles.count('FITNACHI') > 1:
-        errors.append("Fitnachi bir o'yinda faqat bitta bo'lishi mumkin.")
+    for key, name in UNIQUE_ORDER_ROLES.items():
+        if roles.count(key) > 1:
+            errors.append(f"{name} bir o'yinda faqat bitta bo'lishi mumkin.")
     for n in range(4, len(roles) + 1):
         sl = roles[:n]
         mafia = sum(1 for r in sl if ROLE_TEAMS.get(r) == 'mafia')
@@ -1050,4 +1060,5 @@ def group_role_order(request):
         'default_roles_json': _json.dumps(DEFAULT_ROLE_ORDER),
         'role_teams_json': _json.dumps(ROLE_TEAMS),
         'role_names_json': _json.dumps(role_names_map),
+        'unique_order_roles_json': _json.dumps(UNIQUE_ORDER_ROLES),
     })
