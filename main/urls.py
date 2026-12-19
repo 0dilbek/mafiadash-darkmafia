@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from bot import views as bot_views
+from bot import shashka_views
 
 urlpatterns = [
     # Landing
@@ -23,4 +24,19 @@ urlpatterns = [
 
     # Debug (vaqtinchalik)
     path('api/debug-stats/', views.debug_stats, name='debug_stats'),
+
+    # Shashka mini ilova
+    path('shashka/', shashka_views.shashka_page, name='shashka'),
+    path('api/shashka/games/', shashka_views.shashka_create, name='shashka_create'),
+    path('api/shashka/sync/', shashka_views.shashka_sync, name='shashka_sync'),
+    path('api/shashka/games/<str:public_id>/message/', shashka_views.shashka_message, name='shashka_message'),
+    path('api/shashka/games/<str:public_id>/accept/', shashka_views.shashka_accept, name='shashka_accept'),
+    path('api/shashka/games/<str:public_id>/reject/', shashka_views.shashka_reject, name='shashka_reject'),
+    path('api/shashka/games/<str:public_id>/cancel/', shashka_views.shashka_cancel, name='shashka_cancel'),
+    path('api/shashka/games/<str:public_id>/ack/', shashka_views.shashka_ack, name='shashka_ack'),
+    path('api/shashka/games/<str:public_id>/', shashka_views.shashka_state, name='shashka_state'),
+    path('api/shashka/games/<str:public_id>/move/', shashka_views.shashka_move, name='shashka_move'),
+    path('api/shashka/games/<str:public_id>/resign/', shashka_views.shashka_resign, name='shashka_resign'),
+    path('api/shashka/games/<str:public_id>/draw/', shashka_views.shashka_draw, name='shashka_draw'),
+    path('api/shashka/games/<str:public_id>/draw/answer/', shashka_views.shashka_draw_answer, name='shashka_draw_answer'),
 ]

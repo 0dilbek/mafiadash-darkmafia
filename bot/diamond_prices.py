@@ -37,6 +37,11 @@ PRICE_DEFINITIONS = (
     _price("shop_geroy_himoya", "Geroydan himoya", "Do'kon", "diamond", 7),
     _price("shop_slip_himoya", "Sirpanishdan himoya", "Do'kon", "dollar", 1000),
 
+    _price("hero_ball_1000", "Geroy: 1000 ball", "Geroy", "diamond", 50),
+    _price("hero_shield_base", "Geroy: himoya asosiy narxi (+ daraja × 100)", "Geroy", "dollar", 64),
+    _price("hero_gun_base", "Geroy: o'qlash asosiy narxi (+ daraja × 100)", "Geroy", "dollar", 95),
+    _price("hero_rename", "Geroy: nomini o'zgartirish", "Geroy", "dollar", 780),
+
     _price("diamond_pack_5", "5 olmos", "Karta paketlari", "uzs", 6_000),
     _price("diamond_pack_10", "10 olmos", "Karta paketlari", "uzs", 12_000),
     _price("diamond_pack_30", "30 olmos", "Karta paketlari", "uzs", 35_000),

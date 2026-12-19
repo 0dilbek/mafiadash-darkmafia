@@ -829,3 +829,4 @@ class DiamondPriceSetting(models.Model):
 
 # Shared Dark Cinema tables (schema is owned by the cinema bot).
 from .cinema_models import (CinemaViewer, CinemaMovie, CinemaChannel, CinemaJoinRequest, CinemaPlan, CinemaSubscription, CinemaPurchase)
+from .shashka_models import ShashkaGame
