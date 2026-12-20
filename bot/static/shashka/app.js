@@ -11,8 +11,10 @@ const els = {
   draw: document.getElementById("draw"),
   flag: document.getElementById("flag"),
   notice: document.getElementById("notice"),
+  noticeMark: document.getElementById("notice-mark"),
   noticeTitle: document.getElementById("notice-title"),
   noticeText: document.getElementById("notice-text"),
+  noticeWait: document.getElementById("notice-wait"),
   boardWrap: document.getElementById("board-wrap"),
   board: document.getElementById("board"),
   clocks: document.getElementById("clocks"),
@@ -287,10 +289,34 @@ async function post(path, body) {
   }
 }
 
+function setNoticeMark(kind) {
+  els.noticeMark.hidden = !kind;
+  els.noticeMark.classList.toggle("is-wait", kind === "wait");
+  els.noticeMark.classList.toggle("is-alert", kind === "alert");
+}
+
+function waitLeft() {
+  if (!state || state.wait_ms == null || state.phase !== "waiting") return null;
+  return Math.max(0, state.wait_ms - (Date.now() - receivedAt));
+}
+
+function renderWaitLine() {
+  const left = waitLeft();
+  if (left === null) {
+    els.noticeWait.hidden = true;
+    return;
+  }
+  els.noticeWait.hidden = false;
+  els.noticeWait.textContent = `${clockText(left)} ichida qo'shilmasa, shashka bekor qilinadi.`;
+}
+
 function showFatal(message) {
+  closeSheet();
   els.notice.hidden = false;
+  setNoticeMark("alert");
   els.noticeTitle.textContent = "Shashka";
   els.noticeText.textContent = message;
+  els.noticeWait.hidden = true;
   els.boardWrap.hidden = true;
   els.clock.hidden = true;
   els.clocks.hidden = true;
@@ -530,21 +556,28 @@ function lossText(reason) {
 function renderNotice() {
   if (!state || state.phase === "playing" || state.phase === "finished") {
     els.notice.hidden = true;
+    setNoticeMark(null);
+    els.noticeWait.hidden = true;
     return;
   }
   els.notice.hidden = false;
   if (state.phase === "waiting") {
+    setNoticeMark("wait");
     els.noticeTitle.textContent = "Sherigingizni kutyapmiz";
     els.noticeText.textContent = state.joined && state.joined.opponent
       ? "Ikkalangiz ham kirgansiz. Doska ochilmoqda."
       : `${state.opponent_name} mini ilovaga kirishi kerak.`;
+    renderWaitLine();
     return;
   }
+  els.noticeWait.hidden = true;
   if (state.phase === "pending") {
+    setNoticeMark("wait");
     els.noticeTitle.textContent = "Taklif ochiq";
     els.noticeText.textContent = "Sherigingiz taklifni qabul qilgach o'yin shu yerda boshlanadi.";
     return;
   }
+  setNoticeMark(null);
   els.noticeTitle.textContent = "O'yin yopildi";
   els.noticeText.textContent = "Bu partiya tugagan yoki bekor qilingan.";
 }
@@ -618,6 +651,14 @@ function fireworks() {
 }
 
 function loop() {
+  const left = waitLeft();
+  if (left !== null) {
+    renderWaitLine();
+    if (left <= 0 && !expiryPulled) {
+      expiryPulled = true;
+      refresh();
+    }
+  }
   if (!state || state.phase !== "playing") return;
   renderClocks();
   const running = state.turn === "w" ? state.white_ms : state.black_ms;

@@ -21,8 +21,29 @@
 
     <main id="stage">
       <section id="notice" class="notice" hidden>
+        <div id="notice-mark" class="notice-mark" hidden>
+          <svg class="glass" viewBox="0 0 80 112" aria-hidden="true">
+            <defs>
+              <clipPath id="sand-top"><polygon points="14,14 66,14 46,52 34,52"/></clipPath>
+              <clipPath id="sand-bot"><polygon points="14,98 66,98 46,60 34,60"/></clipPath>
+            </defs>
+            <path d="M12 8h56M12 104h56" stroke="#2c3140" stroke-width="6" stroke-linecap="round"/>
+            <path d="M14 12 L66 12 L46 54 L66 100 L14 100 L34 54 Z" fill="#fffaf3" stroke="#2c3140" stroke-width="4" stroke-linejoin="round"/>
+            <g clip-path="url(#sand-top)"><rect class="sand-top" x="14" y="12" width="52" height="42" fill="#e2b15a"/></g>
+            <rect class="sand-stream" x="38" y="52" width="4" height="10" rx="2" fill="#e2b15a"/>
+            <g clip-path="url(#sand-bot)"><rect class="sand-bot" x="14" y="100" width="52" height="42" fill="#c48a3a"/></g>
+          </svg>
+          <svg class="alert" viewBox="0 0 88 80" aria-hidden="true">
+            <path d="M44 6 L82 72 H6 Z" fill="#f5c451" stroke="#2c3140" stroke-width="4" stroke-linejoin="round"/>
+            <g class="bang">
+              <rect x="40" y="28" width="8" height="24" rx="4" fill="#2c3140"/>
+              <circle cx="44" cy="60" r="4.5" fill="#2c3140"/>
+            </g>
+          </svg>
+        </div>
         <h1 id="notice-title"></h1>
         <p id="notice-text"></p>
+        <p id="notice-wait" class="notice-wait" hidden></p>
       </section>
       <div id="board-wrap" class="board-wrap" hidden>
         <div id="board" class="board" role="grid" aria-label="Shashka doskasi"></div>

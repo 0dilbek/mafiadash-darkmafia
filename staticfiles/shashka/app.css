@@ -206,6 +206,52 @@ button {
   line-height: 1.45;
 }
 
+.notice-wait { margin-top: 10px; font-variant-numeric: tabular-nums; }
+
+.notice-mark {
+  width: 88px;
+  height: 112px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+}
+
+.notice-mark[hidden],
+.sheet[hidden] { display: none; }
+
+.notice-mark .glass,
+.notice-mark .alert { width: 88px; height: 104px; }
+
+.notice-mark.is-wait .alert,
+.notice-mark.is-alert .glass { display: none; }
+
+.sand-top { animation: sand-top 2.4s linear infinite; }
+.sand-bot { animation: sand-bot 2.4s linear infinite; }
+.sand-stream { animation: sand-stream 2.4s linear infinite; }
+
+.notice-mark.is-alert .bang { animation: blink 0.9s steps(1, end) infinite; }
+
+@keyframes sand-top {
+  0% { transform: translateY(0); }
+  88% { transform: translateY(44px); }
+  100% { transform: translateY(44px); }
+}
+
+@keyframes sand-bot {
+  0% { transform: translateY(0); }
+  88% { transform: translateY(-42px); }
+  100% { transform: translateY(-42px); }
+}
+
+@keyframes sand-stream {
+  0%, 88%, 100% { opacity: 0; }
+  12%, 76% { opacity: 1; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
 .offer {
   width: min(100%, 360px);
   background: #fff;
@@ -307,5 +353,8 @@ body.draw .board-wrap { filter: saturate(0.7); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clock.run, body.loss .board-wrap, body.loss::before { animation: none; }
+  .clock.run, body.loss .board-wrap, body.loss::before,
+  .sand-top, .sand-bot, .sand-stream, .notice-mark.is-alert .bang { animation: none; }
+  .sand-stream { opacity: 1; }
+  .sand-bot { transform: translateY(-18px); }
 }

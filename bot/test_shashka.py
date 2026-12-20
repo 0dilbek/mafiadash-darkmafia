@@ -28,6 +28,7 @@ from .shashka_service import (
     group_payload,
     offer_draw,
     open_for_player,
+    player_state,
     play_move,
     resign,
 )
@@ -181,6 +182,8 @@ class ShashkaGameTests(TestCase):
         payload = group_payload(one)
         self.assertEqual(payload["keyboard"], "start")
         self.assertIn("1/2", payload["text"])
+        self.assertEqual(payload["share_text"], "")
+        self.assertEqual(group_payload(self.game)["share_text"], "")
         self.assertIsNone(one.white_user_id)
 
         with patch("bot.shashka_service.secrets.randbelow", return_value=0):
@@ -197,6 +200,26 @@ class ShashkaGameTests(TestCase):
         self.assertEqual(both.black_user_id, 2)
         self.assertEqual(both.turn, "w")
         self.assertEqual(both.white_ms, CLOCK_MS)
+
+    def test_partner_join_wait_is_five_minutes_then_the_game_is_cancelled(self):
+        now = timezone.now()
+        accept_game(self.game.public_id, 2, now)
+        open_for_player(self.game.public_id, 1, now)
+        almost = now + timedelta(minutes=4, seconds=59)
+        still = open_for_player(self.game.public_id, 1, almost)
+        self.assertEqual(still.status, "accepted")
+        waiting = player_state(still, 1, almost)
+        self.assertEqual(waiting["phase"], "waiting")
+        self.assertGreater(waiting["wait_ms"], 0)
+        self.assertLessEqual(waiting["wait_ms"], 1000)
+
+        gone = open_for_player(self.game.public_id, 1, now + timedelta(minutes=5))
+        self.assertEqual(gone.status, "expired")
+        self.assertEqual(gone.result_reason, "lobby_timeout")
+        text = group_payload(gone)["text"]
+        self.assertIn("bekor qilindi", text)
+        self.assertIn("5 daqiqa", text)
+        self.assertEqual(group_payload(gone)["share_text"], "")
 
     def test_clock_shrinks_only_for_the_side_to_move_and_timeout_loses(self):
         now = timezone.now()
@@ -279,6 +302,11 @@ class ShashkaGameTests(TestCase):
         self.assertIn("(r + c) % 2 === 1", script)
         self.assertIn("Sizning navbatingiz", script)
         self.assertIn("Sherigingizni kutyapmiz", script)
+        self.assertIn("setNoticeMark", script)
+        css = Path(__file__).resolve().parent.joinpath("static", "shashka", "app.css").read_text()
+        self.assertIn(".sheet[hidden]", css)
+        self.assertIn("sand-top", css)
+        self.assertIn("@keyframes blink", css)
         self.assertIn("G'alaba", script)
         self.assertIn("Mag'lubiyat", script)
 

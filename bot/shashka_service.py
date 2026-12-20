@@ -22,7 +22,7 @@ from .shashka_rules import (
 )
 
 INVITE_TTL = timedelta(minutes=10)
-LOBBY_TTL = timedelta(minutes=30)
+LOBBY_TTL = timedelta(minutes=5)
 CLOCK_PUSH_SECONDS = 20
 ACTIVE = ("pending", "accepted", "playing")
 URGENT_EVENTS = {"accept", "start", "resign", "timeout", "draw", "expire", "cancel", "reject", "win"}
@@ -452,7 +452,7 @@ def keyboard_kind(game: ShashkaGame) -> str:
 
 
 def _piece_line(label: str, mention: str, men: int, kings: int, clock: str) -> str:
-    return f"{label} {mention}\noddiy <b>{men}</b> · damka <b>{kings}</b> · ⏱ <b>{clock}</b>"
+    return f"{label} {mention} · oddiy <b>{men}</b> · damka <b>{kings}</b> · ⏱ <b>{clock}</b>"
 
 
 def group_payload(game: ShashkaGame, now=None) -> dict:
@@ -474,111 +474,61 @@ def group_payload(game: ShashkaGame, now=None) -> dict:
     }
 
 
-def _render(game: ShashkaGame, white_ms: int, black_ms: int) -> tuple[str, str]:
-    challenger = _mention(game, game.challenger_id)
-    opponent = _mention(game, game.opponent_id)
-    if game.status == "pending":
-        text = (
-            "♟ <b>Shashka</b>\n\n"
-            f"{challenger} {opponent}ni shashkaga chaqiryapti.\n\n"
-            "Har bir o'yinchida o'ylash uchun jami 10 daqiqa bor. "
-            "Vaqt tugasa, o'sha o'yinchi yutqazadi."
-        )
-        share = (
-            "♟ Shashka taklifi\n"
-            f"{game.challenger_name} {game.opponent_name}ni o'yinga chaqiryapti.\n"
-            "Har birida 10 daqiqa bor."
-        )
-        return text, share
-    if game.status == "rejected":
-        text = f"❌ <b>Shashka taklifi rad etildi</b>\n\n{opponent} taklifni rad etdi."
-        return text, f"Shashka taklifi rad etildi. {game.opponent_name} o'ynamadi."
-    if game.status == "cancelled":
-        text = f"🚫 <b>Shashka taklifi bekor qilindi</b>\n\n{challenger} taklifni yopdi."
-        return text, f"Shashka taklifini {game.challenger_name} bekor qildi."
-    if game.status == "expired":
-        if game.result_reason == "lobby_timeout":
-            text = "⌛ <b>Shashka boshlanmadi</b>\n\nIkkalangiz vaqtida kirmadingiz."
-            share = "Shashka boshlanmadi. O'yinchilar vaqtida kirmadi."
-        else:
-            text = "⌛ <b>Shashka taklifining muddati tugadi</b>"
-            share = "Shashka taklifining muddati tugadi."
-        return text, share
-    if game.status == "accepted":
-        joined = int(game.challenger_joined_at is not None) + int(game.opponent_joined_at is not None)
-        text = (
-            "♟ <b>Shashka</b>\n\n"
-            f"{challenger} va {opponent}\n\n"
-            f"Kirganlar: <b>{joined}/2</b>\n"
-            "Boshlash orqali mini ilovaga kiring. Ikkalangiz kirgach ranglar "
-            "tasodifiy tanlanadi va Boshlash tugmasi yopiladi."
-        )
-        share = (
-            f"♟ Shashka\n{game.challenger_name} va {game.opponent_name}\n"
-            f"Kirganlar: {joined}/2"
-        )
-        return text, share
-
+def _score(game: ShashkaGame, white_ms: int, black_ms: int) -> tuple[str, str]:
     white_men, white_kings = counts(game.board, "w")
     black_men, black_kings = counts(game.board, "b")
     white_name = _name(game, game.white_user_id)
     black_name = _name(game, game.black_user_id)
-    white_mention = _mention(game, game.white_user_id)
-    black_mention = _mention(game, game.black_user_id)
-    lines = [
-        _piece_line("⚪", white_mention, white_men, white_kings, _clock_label(white_ms)),
-        _piece_line("⚫", black_mention, black_men, black_kings, _clock_label(black_ms)),
-    ]
-    score = "\n\n".join(lines)
+    text = "\n".join((
+        _piece_line("⚪", _mention(game, game.white_user_id), white_men, white_kings, _clock_label(white_ms)),
+        _piece_line("⚫", _mention(game, game.black_user_id), black_men, black_kings, _clock_label(black_ms)),
+    ))
+    share = (
+        f"Oq {white_name}: oddiy {white_men}, damka {white_kings}, {_clock_label(white_ms)}\n"
+        f"Qora {black_name}: oddiy {black_men}, damka {black_kings}, {_clock_label(black_ms)}"
+    )
+    return text, share
+
+
+def _render(game: ShashkaGame, white_ms: int, black_ms: int) -> tuple[str, str]:
+    challenger = _mention(game, game.challenger_id)
+    opponent = _mention(game, game.opponent_id)
+    if game.status == "pending":
+        return f"♟ <b>Shashka</b>\n{challenger} → {opponent}\nHar birida 10 daqiqa.", ""
+    if game.status == "rejected":
+        return f"❌ {opponent} rad etdi.", ""
+    if game.status == "cancelled":
+        return f"🚫 {challenger} bekor qildi.", ""
+    if game.status == "expired":
+        if game.result_reason == "lobby_timeout":
+            return "⌛ Shashka bekor qilindi. Sherik 5 daqiqada kirmadi.", ""
+        return "⌛ Taklif muddati tugadi.", ""
+    if game.status == "accepted":
+        joined = int(game.challenger_joined_at is not None) + int(game.opponent_joined_at is not None)
+        return f"♟ <b>Shashka</b>\n{challenger} · {opponent}\nKirgan: <b>{joined}/2</b> · 5 daqiqa", ""
+
+    score, plain = _score(game, white_ms, black_ms)
+    white_name = _name(game, game.white_user_id)
+    black_name = _name(game, game.black_user_id)
     if game.status == "finished" and game.result == "draw":
-        text = (
-            "🤝 <b>Shashka — durrang</b>\n\n"
-            f"{white_mention} va {black_mention} durrangga kelishdi.\n\n"
-            f"{score}"
-        )
-        share = (
-            "🤝 Shashka — durrang\n"
-            f"{white_name} va {black_name} durrangga kelishdi.\n"
-            f"Oq: oddiy {white_men}, damka {white_kings}. "
-            f"Qora: oddiy {black_men}, damka {black_kings}."
-        )
+        text = f"🤝 <b>Durrang</b>\n{score}"
+        share = f"Shashka — durrang\n{white_name} · {black_name}\n{plain}"
         return text, share
     if game.status == "finished":
         winner_id = game.winner_user_id
         loser_id = game.black_user_id if winner_id == game.white_user_id else game.white_user_id
         phrase = REASON_PHRASE.get(game.result_reason, "yutqazdi")
-        text = (
-            "🏆 <b>Shashka yakunlandi</b>\n\n"
-            f"G'olib: {_mention(game, winner_id)}\n"
-            f"{_mention(game, loser_id)} {phrase}.\n\n"
-            f"Tabriklaymiz, {_mention(game, winner_id)}!\n\n"
-            f"{score}"
-        )
-        share = (
-            "🏆 Shashka yakunlandi\n"
-            f"G'olib: {_name(game, winner_id)}\n"
-            f"{_name(game, loser_id)} {phrase}.\n"
-            f"Oq {white_name}: oddiy {white_men}, damka {white_kings}, {_clock_label(white_ms)}\n"
-            f"Qora {black_name}: oddiy {black_men}, damka {black_kings}, {_clock_label(black_ms)}"
-        )
+        text = f"🏆 <b>G'olib:</b> {_mention(game, winner_id)}\n{_mention(game, loser_id)} {phrase}.\n{score}"
+        share = f"Shashka\nG'olib: {_name(game, winner_id)}\n{_name(game, loser_id)} {phrase}.\n{plain}"
         return text, share
 
     mover_id = game.white_user_id if game.turn == "w" else game.black_user_id
     color_name = "oq" if game.turn == "w" else "qora"
-    draw_line = "\n\n🤝 Durrang taklifi bor." if game.pending_draw_user_id else ""
-    text = (
-        "♟ <b>Shashka</b>\n\n"
-        f"Navbat: {_mention(game, mover_id)} ({color_name})\n\n"
-        f"{score}{draw_line}"
-    )
-    share = (
-        "♟ Shashka\n"
-        f"Navbat: {_name(game, mover_id)} ({color_name})\n"
-        f"Oq {white_name}: oddiy {white_men}, damka {white_kings}, vaqt {_clock_label(white_ms)}\n"
-        f"Qora {black_name}: oddiy {black_men}, damka {black_kings}, vaqt {_clock_label(black_ms)}"
-    )
+    draw = "\n🤝 Durrang taklifi" if game.pending_draw_user_id else ""
+    text = f"♟ <b>Shashka</b> · Navbat: {_mention(game, mover_id)} ({color_name})\n{score}{draw}"
+    share = f"Shashka\nNavbat: {_name(game, mover_id)} ({color_name})\n{plain}"
     if game.pending_draw_user_id:
-        share += "\nDurrang taklifi bor."
+        share += "\nDurrang taklifi"
     return text, share
 
 
@@ -624,6 +574,7 @@ def player_state(game: ShashkaGame, user_id: int, now=None) -> dict:
         "winner_name": _name(game, game.winner_user_id) if game.winner_user_id else None,
         "last_move": game.last_move,
         "server_now": int(now.timestamp() * 1000),
+        "wait_ms": _wait_ms(game, now),
         "joined": {
             "you": bool(
                 (user_id == game.challenger_id and game.challenger_joined_at)
@@ -635,6 +586,13 @@ def player_state(game: ShashkaGame, user_id: int, now=None) -> dict:
             ),
         },
     }
+
+
+def _wait_ms(game: ShashkaGame, now) -> int | None:
+    if game.status == "accepted" and game.accepted_at and game.white_user_id is None:
+        left = LOBBY_TTL - (now - game.accepted_at)
+        return max(0, int(left.total_seconds() * 1000))
+    return None
 
 
 def _phase(game: ShashkaGame) -> str:
